@@ -112,11 +112,13 @@ POCKET="$PWD" dash -c '. ./load.sh && command -v require && command -v pocket_do
 
 ```sh
 git remote add upstream https://github.com/Fabbbou/pocket.git   # once
-git pull upstream main
+git fetch upstream
+git merge upstream/main
 ```
 
-A template copy starts with no shared history, so the **first** pull needs
-`git pull upstream main --allow-unrelated-histories`.
+A template copy starts with no shared history, so the **first** merge needs
+`git merge upstream/main --allow-unrelated-histories`. Merge rather than `git pull`: if you have
+`pull.rebase=true`, a pull would try to replay your whole history onto upstream's.
 
 ## License
 

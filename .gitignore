@@ -1,0 +1,3 @@
+*.d/no_git/*
+!*.d/no_git/.gitkeep
+.DS_Store

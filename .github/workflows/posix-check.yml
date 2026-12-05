@@ -1,0 +1,11 @@
+name: posix-check
+on: [push, pull_request]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y shellcheck dash
+      - run: shellcheck --shell=sh load.sh aliases.d/*.sh functions.d/*.sh exports.d/*.sh
+      - run: for f in load.sh aliases.d/*.sh functions.d/*.sh exports.d/*.sh; do dash -n "$f" || exit 1; done
+      - run: POCKET="$PWD" dash -c '. ./load.sh 2>/tmp/load.log && command -v require && command -v pocket_doc_function && command -v pocket_doctor' && ! [ -s /tmp/load.log ]

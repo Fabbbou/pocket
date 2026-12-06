@@ -1,3 +1,4 @@
+alias pocket_cd='cd "$POCKET"'
 alias pocket_vscode='code "$POCKET"'
 alias pocket_reload='. "$POCKET/load.sh"'
 # SC2154: 'first' and 'file' are assigned inside the subshell and by 'read'

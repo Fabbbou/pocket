@@ -93,6 +93,7 @@ A starting point, not a framework — it's your repo now.
 - `pocket_reload`: reload aliases, functions, and exports.
 - `pocket_doctor`: show where pocket is installed, how many `no_git/` files it holds, and whether
   its origin repository is private. Exits non-zero if the repository is public.
+- `pocket_cd`: cd into the pocket directory.
 - `pocket_vscode`: open the pocket directory in VS Code.
 - `pocket_list_aliases` / `pocket_list_exports` / `pocket_list_functions`: list what you have,
   grouped by source file. Listing exports can display private values.

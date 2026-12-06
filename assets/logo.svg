@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="t">
+  <title id="t">pocket</title>
+  <rect width="256" height="256" rx="56" fill="#4F46E5"/>
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M70 72 H186 L179 164 C177.5 182 160 190 128 190 C96 190 78.5 182 77 164 Z" stroke-width="12"/>
+    <path d="M74 98 H182" stroke-width="10" opacity=".55"/>
+    <path d="M101 130 L121 147 L101 164" stroke-width="12"/>
+    <path d="M131 164 H159" stroke-width="12"/>
+  </g>
+</svg>

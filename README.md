@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="pocket logo" width="96">
+</p>
+
 # pocket
 
 **Your shell aliases and functions, organized.** One file per topic, in plain POSIX `sh`,

@@ -10,6 +10,6 @@
     </g>
   </g>
   <text x="352" y="322" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="136" font-weight="700" fill="#FFFFFF">pocket</text>
-  <text x="358" y="378" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="36" fill="#C7D2FE">Your shell aliases and functions, organized.</text>
-  <text x="358" y="430" font-family="Ubuntu Mono, DejaVu Sans Mono, monospace" font-size="27" fill="#A5B4FC">plain POSIX sh &#183; one file per topic &#183; your own private repo</text>
+  <text x="358" y="408" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="36" fill="#C7D2FE">Your shell aliases and functions, organized.</text>
+  <text x="358" y="440" font-family="Ubuntu Mono, DejaVu Sans Mono, monospace" font-size="27" fill="#A5B4FC">plain POSIX sh &#183; one file per topic &#183; your own private repo</text>
 </svg>

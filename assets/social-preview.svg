@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <rect width="1280" height="640" fill="#1E1B4B"/>
+  <g transform="translate(96,220) scale(0.78125)">
+    <rect width="256" height="256" rx="56" fill="#4F46E5"/>
+    <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M70 72 H186 L179 164 C177.5 182 160 190 128 190 C96 190 78.5 182 77 164 Z" stroke-width="12"/>
+      <path d="M74 98 H182" stroke-width="10" opacity=".55"/>
+      <path d="M101 130 L121 147 L101 164" stroke-width="12"/>
+      <path d="M131 164 H159" stroke-width="12"/>
+    </g>
+  </g>
+  <text x="352" y="322" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="136" font-weight="700" fill="#FFFFFF">pocket</text>
+  <text x="358" y="378" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="36" fill="#C7D2FE">Your shell aliases and functions, organized.</text>
+  <text x="358" y="430" font-family="Ubuntu Mono, DejaVu Sans Mono, monospace" font-size="27" fill="#A5B4FC">plain POSIX sh &#183; one file per topic &#183; your own private repo</text>
+</svg>

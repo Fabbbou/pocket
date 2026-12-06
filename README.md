@@ -77,6 +77,17 @@ pocket/
 `load.sh` sources every `*.sh` file in `*.d/` and then in `*.d/no_git/`, in alphabetical order. If
 order matters, prefix the file names (`10-base.sh`, `20-git.sh`).
 
+## Make it yours
+
+A starting point, not a framework — it's your repo now.
+
+- Delete any alias or function you don't like. The git ones overlap with oh-my-zsh's; drop them
+  if you already have those.
+- Don't care about POSIX? Delete `.github/workflows/posix-check.yml` and write all the bashisms
+  you want.
+- Rename files, restructure the `*.d/` folders, throw out `gitconfig`. Nothing is load-bearing
+  except `load.sh`.
+
 ## Commands
 
 - `pocket_reload`: reload aliases, functions, and exports.

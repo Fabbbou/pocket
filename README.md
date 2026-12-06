@@ -15,7 +15,16 @@ $ pocket_reload
 $ gs
 ```
 
-That's the whole thing. No DSL, no templating, no `apply` step — `load.sh` is twelve lines.
+That's the whole thing. No DSL, no templating, no `apply` step — `load.sh` is fourteen lines.
+
+## Less is more
+
+Plenty of tools manage dotfiles properly — chezmoi, yadm, stow — with templating, secret backends and
+per-machine variants. Pocket does none of that on purpose.
+
+You touch a tool like this maybe twice a year. Anything you'd have to re-learn each time is a cost,
+not a feature. So there is nothing to remember: your aliases are shell files in folders, and
+`load.sh` sources them. If you can write an alias, you already know how pocket works.
 
 ## Why
 

@@ -25,8 +25,10 @@ That's the whole thing. No DSL, no templating, no `apply` step — `load.sh` is 
 - **Private by default.** One click gives you your own private repo. Syncing, history and
   rollback are just git.
 - **Secrets stay out of git.** Anything under `no_git/` is loaded normally and never committed.
-- **CI catches bashisms.** ShellCheck plus a real `dash` load on every push, so a stray `[[ ]]`
-  is caught at commit time instead of the next time you open a shell.
+- **Portable across shells.** Everything is plain POSIX `sh`, so one set of files loads in bash,
+  zsh, dash, ksh and busybox `ash` — no per-shell variants to keep in sync. CI enforces it:
+  ShellCheck plus a real `dash` load on every push, so a stray `[[ ]]` is caught at commit time
+  instead of the next time you open a shell.
 
 ## Start
 
@@ -107,8 +109,11 @@ A starting point, not a framework — it's your repo now.
 
 ## Rules
 
-- **POSIX only.** No bashisms: no `[[ ]]`, no arrays, no `${var//…}`, no `function` keyword, no
-  `source` (use `.`). `local` is the one exception: dash, bash, zsh and busybox sh all support it.
+- **POSIX only — that's the point.** The same files have to load in whatever shell you're sitting
+  in, so the lowest common denominator wins: no `[[ ]]`, no arrays, no `${var//…}`, no `function`
+  keyword, no `source` (use `.`). `local` is the one exception: dash, bash, zsh and busybox sh all
+  support it. (`fish` is not POSIX and cannot source `sh` files at all — no dialect choice here
+  helps it.)
 - Only `*.sh` files are loaded.
 - Keep files fast and side-effect free: they run in every new shell. Single-quote aliases that
   contain `$(…)` or `$VAR`, otherwise they run at load time instead of when you call them.

@@ -19,8 +19,8 @@ That's the whole thing. No DSL, no templating, no `apply` step — `load.sh` is 
 
 ## Less is more
 
-Plenty of tools manage dotfiles properly — chezmoi, yadm, stow — with templating, secret backends and
-per-machine variants. Pocket does none of that on purpose.
+Plenty of tools manage dotfiles properly — chezmoi, yadm, stow — with templating, secret backends
+and per-machine variants. Pocket does none of that on purpose.
 
 You touch a tool like this maybe twice a year. Anything you'd have to re-learn each time is a cost,
 not a feature. So there is nothing to remember: your aliases are shell files in folders, and
@@ -28,7 +28,7 @@ not a feature. So there is nothing to remember: your aliases are shell files in 
 
 ## Why
 
-- **Your `~/.bashrc` stops being a junk drawer.** Aliases in `aliases.d/`, functions in
+- **Your shell startup file stops being a junk drawer.** Aliases in `aliases.d/`, functions in
   `functions.d/`, environment variables in `exports.d/` — one file per topic, so you can find
   what you wrote six months ago.
 - **Private by default.** One click gives you your own private repo. Syncing, history and
@@ -51,7 +51,7 @@ not a feature. So there is nothing to remember: your aliases are shell files in 
 
 ```sh
 git clone https://github.com/<you>/<your-pocket>.git ~/pocket
-echo '. "$HOME/pocket/load.sh"' >> ~/.bashrc    # or ~/.zshrc
+echo '. "$HOME/pocket/load.sh"' >> ~/.zshrc    # or ~/.bashrc, ~/.kshrc… whichever yours reads
 exec $SHELL
 ```
 
@@ -98,8 +98,8 @@ A starting point, not a framework — it's your repo now.
 
 - Delete any alias or function you don't like. The git ones overlap with oh-my-zsh's; drop them
   if you already have those.
-- Don't care about POSIX? Delete `.github/workflows/posix-check.yml` and write all the bashisms
-  you want.
+- Don't care about POSIX? Delete `.github/workflows/posix-check.yml` and write whatever your own
+  shell supports.
 - Rename files, restructure the `*.d/` folders, throw out `gitconfig`. Nothing is load-bearing
   except `load.sh`.
 
@@ -121,8 +121,8 @@ A starting point, not a framework — it's your repo now.
 - **POSIX only — that's the point.** The same files have to load in whatever shell you're sitting
   in, so the lowest common denominator wins: no `[[ ]]`, no arrays, no `${var//…}`, no `function`
   keyword, no `source` (use `.`). `local` is the one exception: dash, bash, zsh and busybox sh all
-  support it. (`fish` is not POSIX and cannot source `sh` files at all — no dialect choice here
-  helps it.)
+  support it. (`fish` is the one shell left out: it isn't POSIX and can't source `sh` files, so
+  pocket's files won't load there — it would need a parallel set of `*.fish` files.)
 - Only `*.sh` files are loaded.
 - Keep files fast and side-effect free: they run in every new shell. Single-quote aliases that
   contain `$(…)` or `$VAR`, otherwise they run at load time instead of when you call them.

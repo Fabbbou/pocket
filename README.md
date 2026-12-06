@@ -106,8 +106,9 @@ A starting point, not a framework — it's your repo now.
 ## Commands
 
 - `pocket_reload`: reload aliases, functions, and exports.
-- `pocket_doctor`: show where pocket is installed, how many `no_git/` files it holds, and whether
-  its origin repository is private. Exits non-zero if the repository is public.
+- `pocket_doctor`: run the POSIX checks locally, then report where pocket is installed, how many
+  `no_git/` files it holds, and whether its origin repository is private. Exits non-zero if a check
+  fails or the repository is public. Run it before you push.
 - `pocket_cd`: cd into the pocket directory.
 - `pocket_vscode`: open the pocket directory in VS Code.
 - `pocket_list_aliases` / `pocket_list_exports` / `pocket_list_functions`: list what you have,
@@ -129,14 +130,27 @@ A starting point, not a framework — it's your repo now.
 
 ## CI
 
-`.github/workflows/posix-check.yml` runs ShellCheck, then `dash -n`, then sources `load.sh` in
-`dash` for real and checks it prints nothing on stderr. Same checks locally:
+`.github/workflows/posix-check.yml` runs ShellCheck, then `dash -n` on every file, then sources
+`load.sh` in `dash` for real and checks it prints nothing on stderr — the last one matters, because
+a bashism like `[[` parses fine and only fails when it runs.
 
-```sh
-shellcheck --shell=sh load.sh aliases.d/*.sh functions.d/*.sh exports.d/*.sh
-for f in load.sh aliases.d/*.sh functions.d/*.sh exports.d/*.sh; do dash -n "$f"; done
-POCKET="$PWD" dash -c '. ./load.sh && command -v require && command -v pocket_doctor'
+`pocket_doctor` runs those same three locally, so you can check a new function before pushing:
+
 ```
+$ pocket_doctor
+POCKET      /home/you/pocket
+files       8 shell file(s) to check
+shellcheck  ok
+dash -n     ok
+dash load   ok
+origin      git@github.com:you/your-pocket.git
+no_git      3 file(s), never committed
+visibility  PRIVATE, safe to commit your aliases
+```
+
+`shellcheck` and `dash` are optional: a missing one is reported as skipped instead of failing, so
+install them (`apt install shellcheck dash`, `brew install shellcheck dash`) if you want the local
+check to be as strict as CI.
 
 ## Updating
 

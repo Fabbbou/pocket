@@ -9,3 +9,12 @@ jobs:
       - run: shellcheck --shell=sh load.sh aliases.d/*.sh functions.d/*.sh exports.d/*.sh
       - run: for f in load.sh aliases.d/*.sh functions.d/*.sh exports.d/*.sh; do dash -n "$f" || exit 1; done
       - run: POCKET="$PWD" dash -c '. ./load.sh 2>/tmp/load.log && command -v require && command -v pocket_doc_function && command -v pocket_doctor' && ! [ -s /tmp/load.log ]
+      - name: multiple pockets load in order, last one wins
+        run: |
+          t=$(mktemp -d)
+          mkdir -p "$t/team/aliases.d" "$t/team/functions.d" "$t/over/aliases.d"
+          echo "alias pocket_ci_probe='echo team'" > "$t/team/aliases.d/ci.sh"
+          printf 'pocket_ci_fn() {\n  echo team\n}\n' > "$t/team/functions.d/ci.sh"
+          echo "alias pocket_ci_probe='echo over'" > "$t/over/aliases.d/ci.sh"
+          POCKET="$PWD" POCKET_PATH="$t/team:$PWD" dash -c '. ./load.sh 2>/tmp/multi.log && command -v pocket_doctor && pocket_ci_fn && alias pocket_ci_probe | grep -q "echo team" && [ "$POCKET" = "$PWD" ]' && ! [ -s /tmp/multi.log ]
+          POCKET="$PWD" POCKET_PATH="$t/team:$PWD:$t/over" dash -c '. ./load.sh && alias pocket_ci_probe | grep -q "echo over"'

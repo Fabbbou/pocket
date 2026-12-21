@@ -1,6 +1,17 @@
+# Print every pocket directory in POCKET_PATH, one per line, in load order.
+# POCKET_PATH is colon-separated and defaults to POCKET alone.
+# Usage: pocket_paths
+pocket_paths() (
+  rest="${POCKET_PATH:-$POCKET}:"
+  while [ -n "$rest" ]; do
+    dir="${rest%%:*}"
+    rest="${rest#*:}"
+    if [ -n "$dir" ]; then printf '%s\n' "$dir"; fi
+  done
+)
 # Print the documentation comments and source path for each matching function.
 # Usage: pocket_doc_function FUNCTION_NAME
-# Searches shell files in functions.d, including no_git directories.
+# Searches functions.d in every pocket of POCKET_PATH, including no_git directories.
 pocket_doc_function() (
   if [ "$#" -ne 1 ]; then
     printf 'Usage: pocket_doc_function FUNCTION_NAME\n' >&2
@@ -14,7 +25,10 @@ pocket_doc_function() (
       ;;
   esac
 
-  documentation=$(find "$POCKET/functions.d" -type f -name '*.sh' -exec awk -v name="$1" '
+  # The awk program prints the file and the comment block above each match.
+  # SC2016: $0 is awk's, not the shell's.
+  # shellcheck disable=SC2016
+  awk_doc='
     FNR == 1 { doc = "" }
     /^[[:space:]]*#/ {
       line = $0
@@ -28,7 +42,12 @@ pocket_doc_function() (
       else print "No documentation available."
     }
     { doc = "" }
-  ' {} +) || exit 1
+  '
+  documentation=$(pocket_paths | while IFS= read -r dir; do
+    if [ -d "$dir/functions.d" ]; then
+      find "$dir/functions.d" -type f -name '*.sh' -exec awk -v name="$1" "$awk_doc" {} + || exit 1
+    fi
+  done) || exit 1
 
   if [ -z "$documentation" ]; then
     printf 'Function not found: %s\n' "$1" >&2
@@ -37,7 +56,7 @@ pocket_doc_function() (
   printf '%s\n' "$documentation"
 )
 # Report where pocket is installed, whether every file it loads is valid POSIX
-# sh, and whether its origin repository is private.
+# sh, and whether the origin repository of each pocket is private.
 #.
 # The POSIX checks are the ones CI runs: ShellCheck, then `dash -n` on each
 # file, then a real `dash` load of load.sh that must print nothing on stderr.
@@ -45,7 +64,8 @@ pocket_doc_function() (
 # optional: a missing tool is reported and its check is skipped rather than
 # failing, so the exit status still means something on a machine without them.
 #.
-# Exits 1 when a check fails, and when origin is PUBLIC: every file outside
+# Every pocket in POCKET_PATH is checked. Exits 1 when a check fails, when a
+# pocket is missing, and when a pocket's origin is PUBLIC: every file outside
 # no_git/ is committed, so it would be published. Visibility is read with the
 # GitHub CLI and reported as unknown when gh is unavailable.
 # Usage: pocket_doctor
@@ -54,26 +74,41 @@ pocket_doctor() (
   skipped=0
 
   printf 'POCKET      %s\n' "${POCKET:-<unset>}"
+  pockets=$(pocket_paths)
+  if [ "$pockets" != "$POCKET" ]; then
+    printf 'POCKET_PATH %s\n' "${POCKET_PATH}"
+  fi
 
   if [ ! -d "$POCKET" ]; then
     printf 'POCKET      directory does not exist\n' >&2
     exit 1
   fi
 
-  # Everything load.sh would source, plus load.sh itself.
-  files=$(find "$POCKET" -type f -name '*.sh' -path '*.d/*' 2>/dev/null | sort)
-  if [ -r "$POCKET/load.sh" ]; then
-    files="$POCKET/load.sh
-$files"
-  fi
-  printf 'files       %s shell file(s) to check\n' "$(printf '%s\n' "$files" | grep -c .)"
-
-  # Split the list on newlines only, with globbing off, so that odd characters
+  # Split lists on newlines only, with globbing off, so that odd characters
   # in a path cannot turn into extra words or match other files.
   oldifs=$IFS
   IFS='
 '
   set -f
+
+  # Everything load.sh would source, plus load.sh itself.
+  files=''
+  if [ -r "$POCKET/load.sh" ]; then
+    files="$POCKET/load.sh"
+  fi
+  for dir in $pockets; do
+    if [ ! -d "$dir" ]; then
+      printf 'pocket      %s does not exist\n' "$dir" >&2
+      rc=1
+      continue
+    fi
+    found=$(find "$dir" -type f -name '*.sh' -path '*.d/*' 2>/dev/null | sort)
+    if [ -n "$found" ]; then
+      files="$files
+$found"
+    fi
+  done
+  printf 'files       %s shell file(s) to check\n' "$(printf '%s\n' "$files" | grep -c .)"
 
   if command -v shellcheck >/dev/null 2>&1; then
     # shellcheck disable=SC2086
@@ -102,10 +137,11 @@ $files"
     fi
 
     # Load it for real: a file can parse and still break a fresh shell.
+    load_path="${POCKET_PATH:-$POCKET}"
     # SC2016: $POCKET must expand inside the child dash, not here. It reaches
-    # it through the assignment at the front of the same command.
+    # it through the assignments at the front of the same command.
     # shellcheck disable=SC2016
-    load_err=$(POCKET="$POCKET" dash -c '. "$POCKET/load.sh"' 2>&1 >/dev/null)
+    load_err=$(POCKET="$POCKET" POCKET_PATH="$load_path" dash -c '. "$POCKET/load.sh"' 2>&1 >/dev/null)
     load_rc=$?
     if [ "$load_rc" -ne 0 ]; then
       printf 'dash load   FAILED, load.sh exited %s\n' "$load_rc"
@@ -125,52 +161,56 @@ $files"
     skipped=$((skipped + 2))
   fi
 
-  set +f
-  IFS=$oldifs
-
   if [ "$skipped" -gt 0 ]; then
     printf 'note        %s check(s) skipped; CI runs all of them on push\n' "$skipped"
   fi
 
-  if [ ! -d "$POCKET/.git" ]; then
-    printf 'git         not a git repository\n'
-    exit "$rc"
-  fi
+  for dir in $pockets; do
+    if [ ! -d "$dir" ]; then continue; fi
+    printf '\npocket      %s\n' "$dir"
 
-  origin=$(git -C "$POCKET" remote get-url origin 2>/dev/null) || origin=''
-  printf 'origin      %s\n' "${origin:-<none>}"
+    if [ ! -d "$dir/.git" ]; then
+      printf 'git         not a git repository\n'
+      continue
+    fi
 
-  private_count=$(find "$POCKET" -path '*/no_git/*' -type f ! -name '.gitkeep' 2>/dev/null | wc -l | tr -d ' ')
-  printf 'no_git      %s file(s), never committed\n' "$private_count"
+    origin=$(git -C "$dir" remote get-url origin 2>/dev/null) || origin=''
+    printf 'origin      %s\n' "${origin:-<none>}"
 
-  if [ -z "$origin" ]; then
-    printf 'visibility  no origin remote: nothing is pushed anywhere yet\n'
-    exit "$rc"
-  fi
+    private_count=$(find "$dir" -path '*/no_git/*' -type f ! -name '.gitkeep' 2>/dev/null | wc -l | tr -d ' ')
+    printf 'no_git      %s file(s), never committed\n' "$private_count"
 
-  if ! command -v gh >/dev/null 2>&1; then
-    printf 'visibility  unknown (gh not installed): check it on your forge\n'
-    exit "$rc"
-  fi
+    if [ -z "$origin" ]; then
+      printf 'visibility  no origin remote: nothing is pushed anywhere yet\n'
+      continue
+    fi
 
-  visibility=$(gh repo view "$origin" --json visibility --jq .visibility 2>/dev/null) || visibility=''
-  case "$visibility" in
-    PRIVATE|INTERNAL)
-      printf 'visibility  %s, safe to commit your aliases\n' "$visibility"
-      ;;
-    PUBLIC)
-      printf 'visibility  PUBLIC\n'
-      printf '\n' >&2
-      printf 'WARNING: %s is a PUBLIC repository.\n' "$origin" >&2
-      printf 'Every file outside no_git/ is committed and will be published.\n' >&2
-      printf 'Make the repository private, or move private lines into *.d/no_git/.\n' >&2
-      printf '\n' >&2
-      exit 1
-      ;;
-    *)
-      printf 'visibility  unknown (could not read %s): check it manually\n' "$origin"
-      ;;
-  esac
+    if ! command -v gh >/dev/null 2>&1; then
+      printf 'visibility  unknown (gh not installed): check it on your forge\n'
+      continue
+    fi
 
+    visibility=$(gh repo view "$origin" --json visibility --jq .visibility 2>/dev/null) || visibility=''
+    case "$visibility" in
+      PRIVATE|INTERNAL)
+        printf 'visibility  %s, safe to commit your aliases\n' "$visibility"
+        ;;
+      PUBLIC)
+        printf 'visibility  PUBLIC\n'
+        printf '\n' >&2
+        printf 'WARNING: %s is a PUBLIC repository.\n' "$origin" >&2
+        printf 'Every file outside no_git/ is committed and will be published.\n' >&2
+        printf 'Make the repository private, or move private lines into *.d/no_git/.\n' >&2
+        printf '\n' >&2
+        rc=1
+        ;;
+      *)
+        printf 'visibility  unknown (could not read %s): check it manually\n' "$origin"
+        ;;
+    esac
+  done
+
+  set +f
+  IFS=$oldifs
   exit "$rc"
 )

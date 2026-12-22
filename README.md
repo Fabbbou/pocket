@@ -2,12 +2,16 @@
   <img src="assets/logo.svg" alt="pocket logo" width="96">
 </p>
 
-# pocket
+<h1 align="center">pocket</h1>
 
-**Your shell aliases and functions, organized.** One file per topic, in plain POSIX `sh`,
-versioned in your own private repo and checked by CI.
+<p align="center">
+  <b>Your aliases and functions in a private repo, loading in any shell.</b><br>
+  No tool to learn: just folders of POSIX <code>sh</code>, a tiny loader, and as many pockets as you need.
+</p>
 
-[![posix-check](https://github.com/Fabbbou/pocket/actions/workflows/posix-check.yml/badge.svg)](https://github.com/Fabbbou/pocket/actions/workflows/posix-check.yml)
+<p align="center">
+  <a href="https://github.com/Fabbbou/pocket/actions/workflows/posix-check.yml"><img src="https://github.com/Fabbbou/pocket/actions/workflows/posix-check.yml/badge.svg" alt="posix-check"></a>
+</p>
 
 ```sh
 $ echo "alias gs='git status'" >> ~/pocket/aliases.d/git.sh
@@ -15,126 +19,114 @@ $ pocket_reload
 $ gs
 ```
 
-That's the whole thing. No DSL, no templating, no `apply` step — `load.sh` is fourteen lines.
+## Why pocket
 
-## Less is more
+- **Nothing to re-learn.** You touch your shell config twice a year. chezmoi, yadm and stow are
+  powerful, but each comes with its own commands, templates or symlink model that you have to
+  remember every time. Pocket has no CLI and no `apply` step. If you can write an alias, you
+  already know how it works.
+- **One set of files for every shell.** Everything is plain POSIX `sh`, so the same files load in
+  bash, zsh, dash, ksh and busybox `ash`: your laptop, a server, a container. Frameworks like
+  oh-my-zsh only cover one shell. CI catches a bashism when you commit, before it breaks a shell
+  on another machine.
+- **Private, with secrets kept out.** Your copy starts as a private repo (`pocket_doctor` checks
+  it), and anything in `no_git/` is loaded but never committed. Sync, history and rollback are
+  just git.
+- **Use as many pockets as you need.** One private for you, one shared with your team, one per
+  client or project: each is just a git repo with its own access rights. List them in
+  `POCKET_PATH` and they load in order, yours last so it can override the rest.
+- **You can find things again.** One file per topic instead of a `.bashrc` that only grows.
 
-Plenty of tools manage dotfiles properly — chezmoi, yadm, stow — with templating, secret backends
-and per-machine variants. Pocket does none of that on purpose.
+What it deliberately doesn't do: templating, per-machine variants, secret managers. If you need
+those, chezmoi is the right tool.
 
-You touch a tool like this maybe twice a year. Anything you'd have to re-learn each time is a cost,
-not a feature. So there is nothing to remember: your aliases are shell files in folders, and
-`load.sh` sources them. If you can write an alias, you already know how pocket works.
+## How it works
 
-## Why
+```
+aliases.d/  functions.d/  exports.d/   ← one *.sh file per topic, committed
+   └── no_git/                         ← same thing, gitignored (tokens, work stuff)
+load.sh                                ← sources all of them, alphabetically
+```
 
-- **Your shell startup file stops being a junk drawer.** Aliases in `aliases.d/`, functions in
-  `functions.d/`, environment variables in `exports.d/` — one file per topic, so you can find
-  what you wrote six months ago.
-- **Private by default.** One click gives you your own private repo. Syncing, history and
-  rollback are just git.
-- **Secrets stay out of git.** Anything under `no_git/` is loaded normally and never committed.
-- **Portable across shells.** Everything is plain POSIX `sh`, so one set of files loads in bash,
-  zsh, dash, ksh and busybox `ash` — no per-shell variants to keep in sync. CI enforces it:
-  ShellCheck plus a real `dash` load on every push, so a stray `[[ ]]` is caught at commit time
-  instead of the next time you open a shell.
+Your rc file gets one line, `. ~/pocket/load.sh`. No daemon, no symlinks, no generated files.
 
-## Start
+## Get started
 
-**1.** [**Use this template**](https://github.com/Fabbbou/pocket/generate) → name it → pick **Private**.
+**1.** [**Use this template**](https://github.com/Fabbbou/pocket/generate), name it, pick **Private**.
 
-> **Don't fork.** On GitHub a fork of a public repo cannot be made private — it inherits the
-> parent's visibility, so your aliases would be public the moment you push. The template button
-> creates a fresh repo that you can mark Private.
+> **Don't fork.** GitHub won't let you make a fork of a public repo private, so your aliases
+> would be public the moment you push. The template button creates a fresh repo you can mark
+> Private.
 
 **2.** Clone it and source it:
 
 ```sh
 git clone https://github.com/<you>/<your-pocket>.git ~/pocket
-echo '. "$HOME/pocket/load.sh"' >> ~/.zshrc    # or ~/.bashrc, ~/.kshrc… whichever yours reads
+echo '. "$HOME/pocket/load.sh"' >> ~/.zshrc    # or ~/.bashrc, ~/.kshrc…
 exec $SHELL
 ```
 
-Installing somewhere other than `~/pocket`? `export POCKET=/your/path` before that `.` line.
-Want the git aliases from `gitconfig` too? Run `pocket_setup_gitconfig`.
+**3.** Run `pocket_doctor`: it confirms your repo is private before you commit anything.
 
-**3.** Run `pocket_doctor` — it confirms your repo is private before you commit anything.
-
-On your next machine: clone, add the same rc line, done. `git pull && pocket_reload` picks up
+On another machine: clone, add the same line, done. Later, `git pull && pocket_reload` picks up
 whatever you wrote elsewhere.
 
-## What goes where
+Installed somewhere other than `~/pocket`? `export POCKET=/your/path` before the `.` line.
+Want the git aliases from `gitconfig` too? Run `pocket_setup_gitconfig`.
 
-| | Committed? | For |
-|---|---|---|
-| `*.d/*.sh` | yes, to **your private** repo | everything you want synced across machines |
-| `*.d/no_git/` | **never** (gitignored) | tokens, credential helpers, anything that shouldn't be in git at all |
+## As many pockets as you need
 
-Both are loaded the same way.
+Keep your own pocket and add as many others as you like (one your team shares, one per client,
+one for a side project) by listing them in `POCKET_PATH`, colon-separated, before the `.` line:
 
-## Layout
-
-```
-pocket/
-├── aliases.d/          # aliases, one file per topic (base, git, python…)
-│   └── no_git/         # private/work aliases, gitignored
-├── functions.d/        # functions, one file per topic
-│   └── no_git/         # private/work functions, gitignored
-├── exports.d/          # environment variables
-│   └── no_git/         # private/work exports, gitignored
-├── gitconfig           # git aliases (include it from ~/.gitconfig)
-├── load.sh             # sources everything above
-├── LICENSE
-└── .github/workflows/
-    └── posix-check.yml # CI: ShellCheck + dash
+```sh
+export POCKET_PATH="$HOME/team-pocket:$HOME/client-pocket:$HOME/pocket"
+. "$HOME/pocket/load.sh"
 ```
 
-`load.sh` sources every `*.sh` file in `*.d/` and then in `*.d/no_git/`, in alphabetical order. If
-order matters, prefix the file names (`10-base.sh`, `20-git.sh`).
+- Pockets load **left to right**, so when two define the same alias the **last one wins**. That's
+  the opposite of `PATH`: put yours last to override the others.
+- `POCKET` is still your main pocket: the `pocket_*` commands live there and `pocket_cd` goes
+  there. `pocket_reload`, `pocket_doctor` and the `pocket_list_*` commands cover every pocket.
+- An extra pocket only needs the `*.d/` folders. If you make one from this template, delete its
+  `aliases.d/pocket.sh` and `functions.d/pocket.sh`, so your main pocket's versions stay the
+  only ones.
+- Each pocket keeps its own `no_git/`, and `pocket_doctor` checks that every one of them is a
+  private repo.
+- Use `$HOME`, not `~`: a `~` inside quotes isn't expanded.
 
-## Make it yours
-
-A starting point, not a framework — it's your repo now.
-
-- Delete any alias or function you don't like. The git ones overlap with oh-my-zsh's; drop them
-  if you already have those.
-- Don't care about POSIX? Delete `.github/workflows/posix-check.yml` and write whatever your own
-  shell supports.
-- Rename files, restructure the `*.d/` folders, throw out `gitconfig`. Nothing is load-bearing
-  except `load.sh`.
+Without `POCKET_PATH`, only `POCKET` is loaded, as before.
 
 ## Commands
 
-- `pocket_reload`: reload aliases, functions, and exports.
-- `pocket_doctor`: run the POSIX checks locally, then report where pocket is installed, how many
-  `no_git/` files it holds, and whether its origin repository is private. Exits non-zero if a check
-  fails or the repository is public. Run it before you push.
-- `pocket_cd`: cd into the pocket directory.
-- `pocket_vscode`: open the pocket directory in VS Code.
-- `pocket_list_aliases` / `pocket_list_exports` / `pocket_list_functions`: list what you have,
-  grouped by source file. Listing exports can display private values.
-- `pocket_doc_function NAME`: show a function's source path and documentation — the consecutive
-  comment lines immediately before its declaration.
-- `pocket_setup_gitconfig`: include `gitconfig` from your `~/.gitconfig`.
+| Command | What it does |
+|---|---|
+| `pocket_reload` | Reload aliases, functions and exports from every pocket |
+| `pocket_doctor` | Run the POSIX checks locally and confirm every pocket's repo is private (non-zero exit otherwise) |
+| `pocket_list_aliases` / `_exports` / `_functions` | List what you have, by file (exports can show private values) |
+| `pocket_doc_function NAME` | Show a function's file and the comment block above it |
+| `pocket_paths` | Print every pocket in `POCKET_PATH`, in load order |
+| `pocket_cd` / `pocket_vscode` | Jump into your main pocket / open it in VS Code |
+| `pocket_setup_gitconfig` | Include `gitconfig` from your `~/.gitconfig` |
 
 ## Rules
 
-- **POSIX only — that's the point.** The same files have to load in whatever shell you're sitting
-  in, so the lowest common denominator wins: no `[[ ]]`, no arrays, no `${var//…}`, no `function`
-  keyword, no `source` (use `.`). `local` is the one exception: dash, bash, zsh and busybox sh all
-  support it. (`fish` is the one shell left out: it isn't POSIX and can't source `sh` files, so
-  pocket's files won't load there — it would need a parallel set of `*.fish` files.)
-- Only `*.sh` files are loaded.
-- Keep files fast and side-effect free: they run in every new shell. Single-quote aliases that
-  contain `$(…)` or `$VAR`, otherwise they run at load time instead of when you call them.
+- **POSIX only, on purpose.** The same files must load in whatever shell you're in: no `[[ ]]`, no
+  arrays, no `${var//…}`, no `function` keyword, no `source` (use `.`). `local` is fine: dash,
+  bash, zsh and busybox sh all support it. fish isn't POSIX and can't load these files.
+- Only `*.sh` files are loaded, in alphabetical order within each pocket. If order matters, prefix the names
+  (`10-base.sh`, `20-git.sh`).
+- Files run in every new shell, so keep them fast and side-effect free. Single-quote aliases that
+  contain `$(…)` or `$VAR`, or they run at load time instead of when you call them.
 
-## CI
+## CI and local checks
 
-`.github/workflows/posix-check.yml` runs ShellCheck, then `dash -n` on every file, then sources
-`load.sh` in `dash` for real and checks it prints nothing on stderr — the last one matters, because
-a bashism like `[[` parses fine and only fails when it runs.
+`.github/workflows/posix-check.yml` runs ShellCheck, `dash -n` on every file, then actually
+sources `load.sh` in `dash` and fails on any stderr output. That last step matters: a bashism
+like `[[` parses fine and only fails when it runs. A last step loads three pockets at once and checks that the
+last one wins.
 
-`pocket_doctor` runs those same three locally, so you can check a new function before pushing:
+`pocket_doctor` runs the same three checks locally, then reports on each pocket:
 
 ```
 $ pocket_doctor
@@ -143,27 +135,33 @@ files       8 shell file(s) to check
 shellcheck  ok
 dash -n     ok
 dash load   ok
+
+pocket      /home/you/pocket
 origin      git@github.com:you/your-pocket.git
 no_git      3 file(s), never committed
 visibility  PRIVATE, safe to commit your aliases
 ```
 
-`shellcheck` and `dash` are optional: a missing one is reported as skipped instead of failing, so
-install them (`apt install shellcheck dash`, `brew install shellcheck dash`) if you want the local
-check to be as strict as CI.
+`shellcheck` and `dash` are optional locally (a missing one is reported as skipped). Install them
+with `apt install shellcheck dash` or `brew install shellcheck dash` for the same strictness as CI.
 
-## Updating
+## Make it yours
+
+It's a starting point, not a framework. Delete aliases you don't like (the git ones overlap with
+oh-my-zsh's), rename or restructure the `*.d/` folders, drop `gitconfig`, or delete the CI
+workflow if you don't care about POSIX. Only `load.sh` is load-bearing.
+
+## Updating from upstream
 
 ```sh
 git remote add upstream https://github.com/Fabbbou/pocket.git   # once
 git fetch upstream
-git merge upstream/main
+git merge upstream/main    # first time only: add --allow-unrelated-histories
 ```
 
-A template copy starts with no shared history, so the **first** merge needs
-`git merge upstream/main --allow-unrelated-histories`. Merge rather than `git pull`: if you have
-`pull.rebase=true`, a pull would try to replay your whole history onto upstream's.
+Merge rather than `git pull`: with `pull.rebase=true`, a pull would replay your whole history onto
+upstream's.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Your aliases and functions in a private repo, loading in any shell.</b><br>
-  No tool to learn: just folders of POSIX <code>sh</code> and a 14-line loader.
+  No tool to learn: just folders of POSIX <code>sh</code>, a tiny loader, and as many pockets as you need.
 </p>
 
 <p align="center">
@@ -32,8 +32,9 @@ $ gs
 - **Private, with secrets kept out.** Your copy starts as a private repo (`pocket_doctor` checks
   it), and anything in `no_git/` is loaded but never committed. Sync, history and rollback are
   just git.
-- **Stack pockets.** A private one for you, a shared one for your team, each just a git repo.
-  Set `POCKET_PATH` and they load in order, yours last so it can override the rest.
+- **Use as many pockets as you need.** One private for you, one shared with your team, one per
+  client or project: each is just a git repo with its own access rights. List them in
+  `POCKET_PATH` and they load in order, yours last so it can override the rest.
 - **You can find things again.** One file per topic instead of a `.bashrc` that only grows.
 
 What it deliberately doesn't do: templating, per-machine variants, secret managers. If you need
@@ -73,13 +74,13 @@ whatever you wrote elsewhere.
 Installed somewhere other than `~/pocket`? `export POCKET=/your/path` before the `.` line.
 Want the git aliases from `gitconfig` too? Run `pocket_setup_gitconfig`.
 
-## Multiple pockets
+## As many pockets as you need
 
-Keep your own pocket and add others, such as one your team shares, by listing them in
-`POCKET_PATH`, colon-separated, before the `.` line:
+Keep your own pocket and add as many others as you like (one your team shares, one per client,
+one for a side project) by listing them in `POCKET_PATH`, colon-separated, before the `.` line:
 
 ```sh
-export POCKET_PATH="$HOME/team-pocket:$HOME/pocket"
+export POCKET_PATH="$HOME/team-pocket:$HOME/client-pocket:$HOME/pocket"
 . "$HOME/pocket/load.sh"
 ```
 
